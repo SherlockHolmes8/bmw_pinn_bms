@@ -1,0 +1,66 @@
+{
+  "model_name": "pi_gru_2node_v1",
+  "cell_chemistry": "LG Chem INR21700-M50 (NMC811 / SiOx-Graphite)",
+  "hidden_size": 32,
+  "num_layers": 1,
+  "nominal_dt_s": 5.0,
+  "nominal_q_ah": 5.0,
+  "thermal_params_volumetric": {
+    "c_c": 2027426.125,
+    "c_s": 231873.890625,
+    "c_tot": 2259300.0,
+    "phi_core": 0.8973691463470459,
+    "phi_core_note": "Upper bound active (0.897 vs 0.900); treat as effective lumped split.",
+    "g_in": 14766.138671875,
+    "g_out_loadprofile_default": 6977.181640625,
+    "g_out_rpt_chamber": 4903.8
+  },
+  "thermal_params_si": {
+    "c_tot_vol": 2259300.0,
+    "phi_core": 0.8973691463470459,
+    "g_in_vol": 14766.138671875,
+    "g_out_vol": 6977.181640625,
+    "C_core_J_K": 49.155435626819305,
+    "C_surf_J_K": 5.6218384303188005,
+    "R_in_K_W": 2.7932290266943345,
+    "R_out_K_W": 5.911442366688955,
+    "tau_fast_s": 10.117559174532854,
+    "tau_slow_s": 450.99752903120105
+  },
+  "empirical_ageing_law": {
+    "description": "Empirical Ohmic multiplier fitted on VP010 RPT[01..09] (LG M50 1C); not a universal law.",
+    "alpha_0": 1.084,
+    "k_fade": 1.96,
+    "formula": "alpha_ohmic = alpha_0 + k_fade * (1.0 - SOH_rel)"
+  },
+  "observer_defaults": {
+    "sigma_proc_per_sqrt_s": 0.04,
+    "proc_corr": 0.85,
+    "sigma_ntc_k": 0.15,
+    "init_std_k": 0.5
+  },
+  "inputs": [
+    "I_mean",
+    "I_rms",
+    "V",
+    "dt",
+    "T_core_prev",
+    "T_surf_prev",
+    "soc_prev",
+    "h_prev",
+    "T_sink",
+    "alpha_ohmic",
+    "g_out",
+    "q_nom_ah"
+  ],
+  "outputs": [
+    "T_surf_next",
+    "T_core_next",
+    "q_tot",
+    "q_ohmic",
+    "q_lin",
+    "q_relax",
+    "soc_next",
+    "h_next"
+  ]
+}

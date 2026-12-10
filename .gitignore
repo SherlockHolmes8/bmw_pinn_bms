@@ -1,0 +1,47 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+
+# Testing & Caching
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Secrets & Local Config
+.env
+.env.*
+*.pem
+*.key
+
+# Large Datasets & Local Databases (never push to GitHub)
+data/*.db
+data/*.sqlite*
+data/external/
+*.mat
+*.h5
+*.hdf5
+
+# Saved Models: ignore legacy experiments, keep only final 2-Node artifacts
+models_saved/*
+!models_saved/pi_gru_2node_v1.onnx
+!models_saved/pi_gru_2node_v1_meta.json
+!models_saved/pi_gru_2node_v1.pth
+
+# Logs & Temporary Exports
+*.log
+*.tmp
