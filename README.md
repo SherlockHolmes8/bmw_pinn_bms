@@ -17,15 +17,15 @@
 
 In commercial electric vehicle (EV) battery packs, internal cell core temperature cannot be measured directly with physical sensors, yet thermal runaway initiates at the core. Pure physics-based PDE/electrochemical solvers (e.g., PyBaMM DFN) are too compute-heavy for embedded Battery Management Systems (BMS), while black-box neural networks often struggle to generalize across unseen drive cycles and aged cells.
 
-This repository delivers an end-to-end **Sim-to-Real Thermal Digital Twin** for automotive **21700 NMC811/Graphite cylindrical cells (`LG Chem INR21700-M50`)**. It combines a **2-Node Dynamic Physics-Informed GRU (`BatteryPIGRU_2Node`)** using an exact closed-form Sylvester $2 \times 2$ matrix exponential solver with a pure-NumPy **Conditionally-Linear Kalman Observer**, packaged as a **28.3 KB stateful ONNX engine** behind a lean FastAPI microservice.
+This repository delivers an end-to-end **Sim-to-Real Thermal Digital Twin** for automotive **21700 NMC811/Graphite cylindrical cells (`LG Chem INR21700-M50`)**. It combines a **2-Node Dynamic Physics-Informed GRU (`BatteryPIGRU_2Node`)** using an exact closed-form Sylvester 2×2 matrix exponential solver with a pure-NumPy **Conditionally-Linear Kalman Observer**, packaged as a **28.3 KB stateful ONNX engine** behind a lean FastAPI microservice.
 
 ### Key Highlights
 
 * **Blind Sim-to-Real Core Estimation (`VP012`):** Calibrated strictly on a single real cell (`VP010`, zero data leakage) and tested blind on `VP012` across 3 SOC levels (107 min dynamic EV drive + 60 min passive cooling):
-  * **Open-Loop (Sensorless):** `0.327 K` Core RMSE | `0.330 K` Surface RMSE | `0.070 K` $\Delta T$ RMSE (phase lag reduced from `+278 s` to `+40 s`).
+  * **Open-Loop (Sensorless):** `0.327 K` Core RMSE | `0.330 K` Surface RMSE | `0.070 K` ΔT RMSE (phase lag reduced from `+278 s` to `+40 s`).
   * **Observer-Assisted (Surface NTC Feedback):** `0.148 K` Core RMSE (-55%) | `0.015 K` Surface RMSE (`0.172 K` RMSE and `0.54 K` Max error on Low-SOC drive).
 * **Physically Interpretable (Not a Black Box):** Without explicit thermal-constant supervision, the model recovered the cell's slow cooling time constant at **`451.0 s`** (independent passive cooling measurement: **`449.4 s`**, 0.35% deviation) and spontaneously separated rising low-SOC Ohmic Joule heating (`+8.2 → +11.8 kW/m³`) from NMC811 endothermic entropic cooling (`-0.6 → -2.2 kW/m³`).
-* **450-Cycle 1C Ageing Generalization:** With GRU weights frozen, a single empirical SOH resistance multiplier ($\alpha_{\text{age}}(\text{SOH}) = 1.084 + 1.96\,(1 - \text{SOH}_{\text{rel}})$) calibrated only on `VP010` reduced 1C (`+15 K`) full-discharge blind core RMSE across 50–450 cycles to **`0.553 K` (`VP011`, -54%)** and **`0.722 K` (`VP012`, -47%)**.
+* **450-Cycle 1C Ageing Generalization:** With GRU weights frozen, a single empirical SOH resistance multiplier (α<sub>age</sub>(SOH) = 1.084 + 1.96 · (1 − SOH<sub>rel</sub>)) calibrated only on `VP010` reduced 1C (`+15 K`) full-discharge blind core RMSE across 50–450 cycles to **`0.553 K` (`VP011`, -54%)** and **`0.722 K` (`VP012`, -47%)**.
 * **Production BMS Runtime:** **`28.3 KB`** stateful ONNX model (12 inputs / 8 outputs), **`0.0958 ms/step`** on CPU (**`10,436 steps/sec`**), PyTorch parity within `2.75e-4 K`, thread-safe multi-cell FastAPI service, `1.5 K` surface sensor-drift innovation guardrail, lightweight `~200 MB` non-root Docker image (no PyTorch/PyBaMM at runtime), and automated GitHub Actions CI (`9/9 pytest` + Docker `/health` smoke test).
 
 ---
@@ -34,11 +34,11 @@ This repository delivers an end-to-end **Sim-to-Real Thermal Digital Twin** for 
 
 #### 1. Blind Real-Cell Sim-to-Real Tracking (`VP012` Low-SOC Dynamic EV Drive + 60 min Rest)
 ![Blind VP012 Sim-to-Real Tracking](reports/figures/fig1_vp012_sim2real_tracking.png)
-*ONNX Runtime validation on unseen cell `VP012`. The observer-assisted core trajectory stays within the `±0.5 K` band for nearly the entire drive (`RMSE = 0.172 K`, `Max = 0.54 K`), while the dynamic 2-Node ODE closely tracks the radial thermal gradient $\Delta T = T_{\text{core}} - T_{\text{surf}}$ (`Drive RMSE = 0.077 K`).*
+*ONNX Runtime validation on unseen cell `VP012`. The observer-assisted core trajectory stays within the `±0.5 K` band for nearly the entire drive (`RMSE = 0.172 K`, `Max = 0.54 K`), while the dynamic 2-Node ODE closely tracks the radial thermal gradient ΔT = T<sub>core</sub> − T<sub>surf</sub> (`Drive RMSE = 0.077 K`).*
 
 #### 2. 450-Cycle 1C Ageing Stress Test & Architecture Ablation
 ![450-Cycle Ageing and Ablation](reports/figures/fig2_ageing_450cycles_soh.png)
-*(A) Blind 1C ageing error across 50–450 cycles for `VP011` and `VP012`. (B) Blind `VP012` at ~450 cycles (`+15 K` 1C discharge): SOH-adapted $\alpha=1.21$ cuts core RMSE from `1.22 K` to `0.49 K`. (C) Five-stage architecture progression on real blind `VP012` from `1.152 K` down to `0.148 K`.*
+*(A) Blind 1C ageing error across 50–450 cycles for `VP011` and `VP012`. (B) Blind `VP012` at ~450 cycles (`+15 K` 1C discharge): SOH-adapted α = 1.21 cuts core RMSE from `1.22 K` to `0.49 K`. (C) Five-stage architecture progression on real blind `VP012` from `1.152 K` down to `0.148 K`.*
 
 #### 3. Learned Heat Decomposition & Sensor Drift Guardrail Lesson
 ![Learned Heat Decomposition and Sensor Drift Lesson](reports/figures/fig3_physics_and_deployment.png)
@@ -59,19 +59,19 @@ This repository delivers an end-to-end **Sim-to-Real Thermal Digital Twin** for 
 
 #### B. Real-Cell Blind Validation (`LG Chem INR21700-M50`, Blind Cell `VP012`, 3 SOC × 107 min)
 
-| Stage / Architecture | Surf RMSE | Core RMSE | $\Delta T$ RMSE | Phase Lag ($r$) |
+| Stage / Architecture | Surf RMSE | Core RMSE | ΔT RMSE | Phase Lag (r) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Stage 1:** 1-Node Zero-Shot (Steady-State Fourier) | `1.328 K` | `1.152 K` | `0.410 K` | `+278 s` (`0.51`) |
-| **Stage 2:** 1-Node + Scalar $hA/V$ Calibration (`VP010`) | `0.444 K` | `0.697 K` | `0.410 K` | `+278 s` (`0.51`) |
+| **Stage 2:** 1-Node + Scalar hA/V Calibration (`VP010`) | `0.444 K` | `0.697 K` | `0.410 K` | `+278 s` (`0.51`) |
 | **Phase B.1a:** 2-Node Dynamic ODE (GRU Frozen) | `0.388 K` | `0.476 K` | `0.180 K` | `+167 s` (`0.985`) |
 | **Phase B.1b:** 2-Node PI-GRU Open-Loop (Sim-to-Real) | `0.330 K` | `0.327 K` | `0.070 K` | **`+40 s` (`0.991`)** |
 | **Phase C:** 2-Node PI-GRU + Kalman Observer (Surface NTC) | **`0.015 K`** | **`0.148 K`** | — | Real-Time Corrected |
 
-*Blind `VP011` surface RMSE in Phase B.1b: `0.244 K` (`VP011` LoadProfile core channel was isolated due to verified inverted K-type thermocouple polarity, $r = -0.9934$).*
+*Blind `VP011` surface RMSE in Phase B.1b: `0.244 K` (`VP011` LoadProfile core channel was isolated due to verified inverted K-type thermocouple polarity, r = -0.9934).*
 
 #### C. 50–450 Cycle 1C Ageing Stress Test (22 Clean RPT Records; 5 Anomalous Records Auto-Filtered)
 
-| Cell & Role | Fixed Fresh $\alpha=1.0$ (Surf / Core) | Empirical SOH Law (Surf / Core) | Core RMSE Gain |
+| Cell & Role | Fixed Fresh α = 1.0 (Surf / Core) | Empirical SOH Law (Surf / Core) | Core RMSE Gain |
 | :--- | :---: | :---: | :---: |
 | **`VP010`** *(Calibration Reference, N=8)* | `1.184 K` / `1.367 K` | `1.218 K` / **`0.794 K`** | **-42%** |
 | **`VP011`** *(Blind Test, N=7)* | `1.082 K` / `1.199 K` | `0.829 K` / **`0.553 K`** | **-54%** |
@@ -103,9 +103,9 @@ This repository delivers an end-to-end **Sim-to-Real Thermal Digital Twin** for 
                                                (T_core_est, T_surf_est, ΔT, Safety Status)
 ```
 
-* **Learned Physical Constants (`VP010`):** Total volumetric heat capacity `2.259 MJ/(m³·K)`, $C_{\text{core}} = 49.16\text{ J/K}$, $C_{\text{surf}} = 5.62\text{ J/K}$, $R_{\text{in}} = 2.79\text{ K/W}$, $R_{\text{out}} = 5.91\text{ K/W}$, $\tau_{\text{fast}} = 10.1\text{ s}$, $\tau_{\text{slow}} = 451.0\text{ s}$.
+* **Learned Physical Constants (`VP010`):** Total volumetric heat capacity `2.259 MJ/(m³·K)`, C<sub>core</sub> = `49.16 J/K`, C<sub>surf</sub> = `5.62 J/K`, R<sub>in</sub> = `2.79 K/W`, R<sub>out</sub> = `5.91 K/W`, τ<sub>fast</sub> = `10.1 s`, τ<sub>slow</sub> = `451.0 s`.
 * **RMS Current Preservation:** Including `I_rms` alongside `I_mean` preserves the ~7.8% Ohmic energy otherwise lost under 5 s boxcar averaging; when unavailable on low-rate hardware, fallback to `|I_mean|` introduces only `+0.095 K` average RMSE shift.
-* **NMC811 Runtime Safety Tiers:** `NORMAL` (`< 45 °C`), `ELEVATED` (`≥ 45 °C`), `CRITICAL` (`≥ 55 °C`), `RUNAWAY_RISK` (`≥ 65 °C`), `gradient_alert` ($\Delta T \ge 8.0\text{ K}$), and `sensor_drift_warning` ($\vert{}T_{\text{surf,meas}} - T_{\text{surf,pred}}\vert{} \ge 1.5\text{ K}$).
+* **NMC811 Runtime Safety Tiers:** `NORMAL` (`< 45 °C`), `ELEVATED` (`≥ 45 °C`), `CRITICAL` (`≥ 55 °C`), `RUNAWAY_RISK` (`≥ 65 °C`), `gradient_alert` (ΔT ≥ `8.0 K`), and `sensor_drift_warning` (|T<sub>surf,meas</sub> − T<sub>surf,pred</sub>| ≥ `1.5 K`).
 
 ---
 
@@ -120,10 +120,10 @@ pip install -r requirements.txt
 # Run all physics & end-to-end API/ONNX tests (9 tests)
 pytest -v
 
-# Start the live FastAPI BMS server
+# Start the live FastAPI BMS server locally
 uvicorn src.api.main:app --host 0.0.0.0 --port 8000
 ```
-Interactive Swagger UI and exact request/response schemas are available at `http://127.0.0.1:8000/docs`.
+Once the server is running locally, open `http://127.0.0.1:8000/docs` in your browser to explore the interactive Swagger UI and exact request/response schemas.
 
 #### 2. Lean Production Docker Container (`~200 MB`, Zero PyTorch)
 ```bash
@@ -173,9 +173,9 @@ bmw_pinn_bms/
 
 Recorded transparently in `models_saved/pi_gru_2node_v1_meta.json`:
 1. **Effective Lumped Core Capacity (`phi_core = 0.897`):** Sits near its `0.90` regularization bound and should be interpreted as an effective lumped parameter rather than a standalone physical material constant.
-2. **Empirical Ageing Scaling:** $\alpha_{\text{age}}(\text{SOH})$ is calibrated specifically for `LG Chem INR21700-M50` cells (including a `1.084` fresh-cell offset). Production fleet deployments should pair it with online DCIR/HPPC resistance estimation.
+2. **Empirical Ageing Scaling:** α<sub>age</sub>(SOH) is calibrated specifically for `LG Chem INR21700-M50` cells (including a `1.084` fresh-cell offset). Production fleet deployments should pair it with online DCIR/HPPC resistance estimation.
 3. **Thermal Boundary Transfer:** Learned `g_out` and `T_sink` reflect forced-air laboratory climate chambers; vehicle integration requires recalibrating `g_out` and coolant inlet temperature for liquid cooling plates.
-4. **Sampling Resolution:** The `5 s` training grid relative to $\tau_{\text{fast}} = 10.1\text{ s}$ and thermocouple sheath inertia leave a residual `~+40 s` phase lag during rapid transients.
+4. **Sampling Resolution:** The `5 s` training grid relative to τ<sub>fast</sub> = `10.1 s` and thermocouple sheath inertia leave a residual `~+40 s` phase lag during rapid transients.
 
 **Next Milestones:** Variable coolant-flow boundary conditions, online DCIR estimator coupling, and Hardware-in-the-Loop (HIL) benchmarking on automotive microcontrollers.
 
@@ -193,17 +193,17 @@ Recorded transparently in `models_saved/pi_gru_2node_v1_meta.json`:
 
 Ticari elektrikli araç (EV) batarya paketlerinde hücre içi çekirdek sıcaklığı fiziksel sensörlerle doğrudan ölçülemez; ancak termal kaçak (thermal runaway) tam olarak çekirdekten başlar. Saf elektrokimyasal/PDE çözücüleri (ör. PyBaMM DFN) gömülü Batarya Yönetim Sistemleri (BMS) için hesaplama açısından ağırdır; saf kara kutu sinir ağları ise görmedikleri sürüş profillerinde ve yaşlanmış hücrelerde genelleme kaybı yaşar.
 
-Bu proje, otomotiv standardı **21700 NMC811/Grafit silindirik hücreler (`LG Chem INR21700-M50`)** için uçtan uca tasarlanmış ve gerçek laboratuvar verileriyle doğrulanmış bir **Simülasyondan Gerçeğe (Sim-to-Real) Termal Dijital İkiz** sunar. Sistem; ONNX uyumlu kapalı form Sylvester $2\times 2$ matris üsteli çözücülü **2-Düğümlü Fizik Bilgili GRU (`BatteryPIGRU_2Node`)** mimarisini, saf NumPy tabanlı **Koşullu-Doğrusal Kalman Gözlemcisi** ile birleştirerek **28.3 KB** boyutunda durum korumalı bir ONNX motoru ve hafif FastAPI mikroservisi olarak çalıştırır.
+Bu proje, otomotiv standardı **21700 NMC811/Grafit silindirik hücreler (`LG Chem INR21700-M50`)** için uçtan uca tasarlanmış ve gerçek laboratuvar verileriyle doğrulanmış bir **Simülasyondan Gerçeğe (Sim-to-Real) Termal Dijital İkiz** sunar. Sistem; ONNX uyumlu kapalı form Sylvester 2×2 matris üsteli çözücülü **2-Düğümlü Fizik Bilgili GRU (`BatteryPIGRU_2Node`)** mimarisini, saf NumPy tabanlı **Koşullu-Doğrusal Kalman Gözlemcisi** ile birleştirerek **28.3 KB** boyutunda durum korumalı bir ONNX motoru ve hafif FastAPI mikroservisi olarak çalıştırır.
 
 *(Tüm 300 DPI mühendislik doğrulama grafikleri — **Fig 1**, **Fig 2**, **Fig 3** — yukarıdaki [Visual Validation](#visual-validation) bölümünde yer almaktadır.)*
 
 ### Öne Çıkan Bulgular
 
 * **Kör Gerçek Hücre Doğrulaması (`VP012`):** Yalnızca tek bir gerçek hücre (`VP010`) üzerinde sıfır veri sızıntısıyla kalibre edilip hiç görülmemiş `VP012` hücresinde (3 farklı SOC seviyesi × 107 dk dinamik EV sürüşü + 60 dk pasif soğuma) test edildi:
-  * **Açık Döngü (Sensörsüz):** `0.327 K` Çekirdek RMSE | `0.330 K` Yüzey RMSE | `0.070 K` $\Delta T$ RMSE (çekirdek–yüzey faz gecikmesi `+278 s` → `+40 s`).
+  * **Açık Döngü (Sensörsüz):** `0.327 K` Çekirdek RMSE | `0.330 K` Yüzey RMSE | `0.070 K` ΔT RMSE (çekirdek–yüzey faz gecikmesi `+278 s` → `+40 s`).
   * **Gözlemci Destekli (Yüzey NTC Geri Beslemesi):** `0.148 K` Çekirdek RMSE (-%55) | `0.015 K` Yüzey RMSE (Low-SOC sürüşte `0.172 K` RMSE, `0.54 K` azami sapma).
 * **Yorumlanabilir Fizik:** Modele doğrudan termal sabit etiketi verilmeden, hücrenin gerçek pasif soğuma zaman sabiti **`451.0 s`** olarak öğrenildi (bağımsız deneysel ölçüm: **`449.4 s`**, %0.35 sapma). Düşük SOC'de artan Ohmik Joule ısınması (`+8.2 → +11.8 kW/m³`) ile NMC811 endotermik entropik soğuması (`-0.6 → -2.2 kW/m³`) kendiliğinden ayrıştırıldı.
-* **450 Döngü 1C Yaşlanma Genellemesi:** GRU ağırlıkları dondurulmuş halde, yalnızca `VP010`'dan çıkarılan tek parametreli SOH direnç yasası ($\alpha_{\text{age}}(\text{SOH}) = 1.084 + 1.96\,(1 - \text{SOH}_{\text{rel}})$) ile 50–450 döngü arasındaki 1C (`+15 K`) tam deşarj kör çekirdek RMSE'si **`VP011`'de `0.553 K` (-%54)**, **`VP012`'de `0.722 K` (-%47)** seviyesine indirildi.
+* **450 Döngü 1C Yaşlanma Genellemesi:** GRU ağırlıkları dondurulmuş halde, yalnızca `VP010`'dan çıkarılan tek parametreli SOH direnç yasası (α<sub>age</sub>(SOH) = 1.084 + 1.96 · (1 − SOH<sub>rel</sub>)) ile 50–450 döngü arasındaki 1C (`+15 K`) tam deşarj kör çekirdek RMSE'si **`VP011`'de `0.553 K` (-%54)**, **`VP012`'de `0.722 K` (-%47)** seviyesine indirildi.
 * **Canlı Üretim Mimarisi:** **`28.3 KB`** stateful ONNX modeli (12 girdi / 8 çıktı), CPU'da **`0.0958 ms/adım`** (**`10,436 adım/sn`**), PyTorch ile `2.75e-4 K` içinde sayısal parite, iş parçacığı güvenli (thread-safe) çoklu hücre FastAPI servisi, 1C yüksek ısı akısındaki yüzey temas kaymasını yakalayan **`1.5 K` inovasyon kalkanı**, PyTorch/PyBaMM içermeyen `~200 MB` kök yetkisiz Docker imajı ve GitHub Actions otomatik CI/CD hattı (`9/9 pytest` + Docker `/health` testi).
 
 ### Özet Performans Tablosu
@@ -215,7 +215,7 @@ Bu proje, otomotiv standardı **21700 NMC811/Grafit silindirik hücreler (`LG Ch
 | Gerçek Kör `VP012` (LoadProfile) | 1-Düğüm Sıfır Atışlı (Fourier) | `1.328 K` | `1.152 K` | `+278 s` faz gecikmesi |
 | Gerçek Kör `VP012` (LoadProfile) | 2-Düğüm PI-GRU (Açık Döngü) | `0.330 K` | `0.327 K` | `+40 s` faz gecikmesi (`ΔT RMSE 0.070 K`) |
 | Gerçek Kör `VP012` (LoadProfile) | 2-Düğüm + Kalman Gözlemcisi | **`0.015 K`** | **`0.148 K`** | Çekirdek hatasında **-%55** düşüş |
-| Gerçek Kör `VP011` / `VP012` (50–450 Döngü 1C) | 2-Düğüm + Ampirik SOH Yasası | `0.829 / 1.023 K` | **`0.553 / 0.722 K`** | Sabit `α=1.0`'a göre **-%54 / -%47** düşüş |
+| Gerçek Kör `VP011` / `VP012` (50–450 Döngü 1C) | 2-Düğüm + Ampirik SOH Yasası | `0.829 / 1.023 K` | **`0.553 / 0.722 K`** | Sabit α = 1.0'a göre **-%54 / -%47** düşüş |
 
 ### Hızlı Başlangıç
 
@@ -226,8 +226,9 @@ cd bmw_pinn_bms
 pip install -r requirements.txt
 pytest -v
 
-# 2) Canlı FastAPI BMS servisini başlatma (Swagger arayüzü: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs))
+# 2) Canlı FastAPI BMS servisini yerelde başlatma
 uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+# Sunucu çalışırken etkileşimli Swagger arayüzü: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
 # 3) Hafif üretim Docker konteyneri (~200 MB, sıfır PyTorch)
 docker build -t pinn-bms-digital-twin:latest .
@@ -238,7 +239,7 @@ docker run -d --name bms_twin -p 8000:8000 pinn-bms-digital-twin:latest
 
 Model meta verilerinde (`models_saved/pi_gru_2node_v1_meta.json`) şeffaf biçimde belgelenen sınırlar:
 1. `phi_core = 0.897` değeri `0.90` üst düzenleme sınırına yakındır ve etkin toplu parametre olarak yorumlanmalıdır.
-2. $\alpha_{\text{age}}(\text{SOH})$ çarpanı LG M50 hücrelerine özgü ampirik bir kalibrasyondur; araç filosunda çevrimiçi DCIR/HPPC direnç kestirimi ile desteklenmelidir.
+2. α<sub>age</sub>(SOH) çarpanı LG M50 hücrelerine özgü ampirik bir kalibrasyondur; araç filosunda çevrimiçi DCIR/HPPC direnç kestirimi ile desteklenmelidir.
 3. Laboratuvar iklim odası ısı transfer sınır koşulları (`g_out`, `T_sink`), araç içi sıvı soğutma plakasına geçişte yeniden kalibre edilmelidir.
 4. `5 s` örnekleme adımı ve sensör kılıf ataleti nedeniyle hızlı geçişlerde yaklaşık `+40 s` artık faz gecikmesi kalır.
 
